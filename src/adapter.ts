@@ -73,12 +73,13 @@ export async function openPipeline(name: ProviderName, chatModel?: string) {
     if (topScore < threshold) return refusal();
     const passages = hits.map((h, i) => ({ n: i + 1, label: `${h.docTitle} > ${h.section}`, text: h.text }));
     const text: string = await provider.answer(question, passages);
-    if (!text || text.includes(REFUSAL)) return { ...refusal(), estInputTokens: tok(question + passages.map((p) => p.text).join("")), estOutputTokens: tok(text) };
+    const estInputTokens = tok(question + passages.map((p) => p.label + p.text).join("")) + 150; // +150 ~ system prompt
+    if (!text || text.includes(REFUSAL)) return { ...refusal(), estInputTokens, estOutputTokens: tok(text) };
     return {
       retrieved,
       refused: false,
       answer: text,
-      estInputTokens: tok(question + passages.map((p) => p.label + p.text).join("")) + 150, // +150 ~ system prompt
+      estInputTokens,
       estOutputTokens: tok(text),
     };
   };
