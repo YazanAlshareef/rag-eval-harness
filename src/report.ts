@@ -50,7 +50,11 @@ for (const provider of ["fixture", "gemini"] as const) {
   out();
   out(`Configs: ${rows.map(({ c }) => `**${c.meta.config.name}** (top-k ${c.meta.config.topK}${c.meta.config.chatModel ? ", " + c.meta.config.chatModel : ""})`).join(" vs ")}. Run at ${loaded[0].meta.ranAt}, app commit \`${loaded[0].meta.appCommit.slice(0, 7)}\`.`);
   out();
-  for (const { c } of rows) if (c.records.length < qs.length) out(`**Incomplete run:** ${c.meta.config.name} has ${c.records.length} of ${qs.length} questions saved. Re-run to finish it; the numbers below cover only the saved questions.`), out();
+  for (const { c } of rows) {
+    if (c.records.length >= qs.length) continue;
+    out(`**Incomplete run:** ${c.meta.config.name} has ${c.records.length} of ${qs.length} questions saved. Re-run to finish it; the numbers below cover only the saved questions.`);
+    out();
+  }
   const head = ["Metric", ...rows.map(({ c }) => c.meta.config.name)];
   const table = (name: string, f: (m: (typeof rows)[number]["m"]) => string) => out(`| ${name} | ${rows.map(({ m }) => f(m)).join(" | ")} |`);
   out(`| ${head.join(" | ")} |`);

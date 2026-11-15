@@ -133,7 +133,10 @@ export function paired(
 export function signTest(onlyA: number, onlyB: number): number {
   const d = onlyA + onlyB;
   if (d === 0) return 1;
-  let tail = 0;
-  for (let k = 0, c = 1; k <= Math.min(onlyA, onlyB); k++, c = (c * (d - k + 1)) / k) tail += c * 0.5 ** d;
+  let tail = 0, choose = 1; // choose = C(d, k)
+  for (let k = 0; k <= Math.min(onlyA, onlyB); k++) {
+    tail += choose * 0.5 ** d;
+    choose = (choose * (d - k)) / (k + 1);
+  }
   return Math.min(1, 2 * tail);
 }
