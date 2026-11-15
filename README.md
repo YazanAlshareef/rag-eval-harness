@@ -15,7 +15,7 @@ The chart is `chart.png`, drawn by `npm run replay` from the saved fixture outpu
 ```bash
 git clone https://github.com/YazanAlshareef/rag-eval-harness && cd rag-eval-harness
 npm install
-npm test           # 6 tests on the scoring code
+npm test           # 11 tests: scoring code and retry logic
 npm run replay     # re-scores the saved outputs, rewrites results.json, chart.png, REPORT.md
 ```
 
