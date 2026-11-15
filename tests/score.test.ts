@@ -24,6 +24,8 @@ test("citation must point at the expected source and a real passage", () => {
 test("rubric checks every number, is null without numbers", () => {
   assert.equal(rubric(rec(), q()), true);
   assert.equal(rubric(rec({ answer: "112 weeks [2]" }), q()), false);
+  assert.equal(rubric(rec({ answer: "12.5 weeks [2]" }), q()), false); // decimal is not 12
+  assert.equal(rubric(rec({ answer: "It takes 12. Then [2]" }), q()), true); // sentence end is fine
   assert.equal(rubric(rec(), q({ key_fact: "up to one year" })), null);
   assert.equal(rubric(rec(), q({ key_fact: "13 days (104 hours)" })), false);
   assert.equal(rubric(rec({ answer: "13 days (104 hours) [2]" }), q({ key_fact: "13 days (104 hours)" })), true);

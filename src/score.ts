@@ -67,7 +67,7 @@ export function rubric(r: Rec, q: Question): boolean | null {
   const nums = (q.key_fact ?? "").replace(/(\d),(\d)/g, "$1$2").match(/\d+/g);
   if (!nums) return null;
   const a = r.answer.replace(/(\d),(\d)/g, "$1$2");
-  return !r.refused && nums.every((n) => new RegExp(`(?<![\\d.])${n}(?![\\d])`).test(a));
+  return !r.refused && nums.every((n) => new RegExp(`(?<![\\d.])${n}(?!\\d|\\.\\d)`).test(a));
 }
 
 export type Pricing = Record<string, { input: number; output: number }>;
