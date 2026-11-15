@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chartPng } from "./chart.ts";
-import { citationOk, hit, metrics, rubric, type Question, type Rec } from "./score.ts";
+import { citationOk, hit, metrics, paired, rubric, type Question, type Rec } from "./score.ts";
 
 type Cached = { meta: { provider: string; config: { name: string; topK: number; chatModel?: string }; ranAt: string; appCommit: string }; records: Rec[] };
 type Spot = { provider: string; config: string; id: string; verdict: "correct" | "incorrect"; note: string; by: string };
@@ -50,6 +50,7 @@ for (const provider of ["fixture", "gemini"] as const) {
   out();
   out(`Configs: ${rows.map(({ c }) => `**${c.meta.config.name}** (top-k ${c.meta.config.topK}${c.meta.config.chatModel ? ", " + c.meta.config.chatModel : ""})`).join(" vs ")}. Run at ${loaded[0].meta.ranAt}, app commit \`${loaded[0].meta.appCommit.slice(0, 7)}\`.`);
   out();
+  for (const { c } of rows) if (c.records.length < qs.length) out(`**Incomplete run:** ${c.meta.config.name} has ${c.records.length} of ${qs.length} questions saved. Re-run to finish it; the numbers below cover only the saved questions.`), out();
   const head = ["Metric", ...rows.map(({ c }) => c.meta.config.name)];
   const table = (name: string, f: (m: (typeof rows)[number]["m"]) => string) => out(`| ${name} | ${rows.map(({ m }) => f(m)).join(" | ")} |`);
   out(`| ${head.join(" | ")} |`);
@@ -75,30 +76,14 @@ for (const provider of ["fixture", "gemini"] as const) {
     // Paired comparison: same questions in both configs, so count the questions where they differ.
     // Overlapping confidence intervals are the wrong test here because the two samples are not independent.
     const ra = new Map(a.c.records.map((r) => [r.id, r])), rb = new Map(b.c.records.map((r) => [r.id, r]));
-    const paired: [string, (r: Rec, q: Question) => boolean | null][] = [
+    const pairs: [string, (r: Rec, q: Question) => boolean | null][] = [
       ["retrieval hit (answerable questions)", (r, q) => (q.expect === "answer" ? hit(r, q) : null)],
       ["citation accuracy (answered answerable questions)", (r, q) => (q.expect === "answer" && !r.refused ? citationOk(r, q) : null)],
       ["refusal accuracy (unanswerable questions)", (r, q) => (q.expect === "refuse" ? r.refused : null)],
     ];
-    for (const [nm, f] of paired) {
-      let onlyA = 0, onlyB = 0, both = 0, n = 0;
-      for (const q of qs) {
-        const x = f(ra.get(q.id)!, q), y = f(rb.get(q.id)!, q);
-        if (x === null || y === null) continue; // not comparable in one of the configs
-        n++;
-        if (x && y) both++;
-        else if (x) onlyA++;
-        else if (y) onlyB++;
-      }
+    for (const [nm, f] of pairs) {
+      const { n, both, onlyA, onlyB, p } = paired(ra, rb, qs, f);
       const d = onlyA + onlyB;
-      // two-sided exact sign test on the questions where the configs differ
-      let p = 1;
-      if (d > 0) {
-        const m = Math.min(onlyA, onlyB);
-        let tail = 0;
-        for (let k = 0; k <= m; k++) { let c = 1; for (let i = 0; i < k; i++) c = (c * (d - i)) / (i + 1); tail += c * 0.5 ** d; }
-        p = Math.min(1, 2 * tail);
-      }
       out(`- ${nm}, ${n} comparable questions: both right ${both}, only ${a.c.meta.config.name} right ${onlyA}, only ${b.c.meta.config.name} right ${onlyB}. ${d === 0 ? "No question differs." : `Sign test p = ${p.toFixed(3)} on ${d} differing questions${p < 0.05 ? ": a real difference is plausible, but it rests on a small sample." : ": this sample cannot separate them."}`}`);
     }
     out();
@@ -113,7 +98,8 @@ for (const provider of ["fixture", "gemini"] as const) {
   for (const { c } of rows) {
     const byId = new Map(c.records.map((r) => [r.id, r]));
     const miss = qs.filter((q) => {
-      const r = byId.get(q.id)!;
+      const r = byId.get(q.id);
+      if (!r) return false; // not run yet (interrupted run)
       return q.expect === "answer" ? r.refused || rubric(r, q) === false : !r.refused;
     });
     out(`- **${c.meta.config.name}**: ${miss.length ? miss.map((q) => q.id).join(", ") : "none"}  (refused an answerable question, failed the rubric, or answered an unanswerable one)`);

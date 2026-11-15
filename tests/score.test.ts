@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { citationOk, hit, metrics, rubric, wilson, type Question, type Rec } from "../src/score.ts";
+import { citationOk, hit, metrics, paired, rubric, signTest, wilson, type Question, type Rec } from "../src/score.ts";
 
 const q = (o: Partial<Question> = {}): Question => ({
   id: "q", type: "answerable", question: "?", expect: "answer",
@@ -53,4 +53,21 @@ test("harness at k=4 matches the app's own fixture eval numbers", async () => {
   assert.equal(m.retrievalHit.num, 22);
   assert.equal(m.citationAccuracy.num, 20);
   assert.equal(m.refusalAccuracy.num, 7);
+});
+
+test("paired skips questions missing from a cache and counts the rest", () => {
+  const q = (id: string): Question => ({ id, type: "answerable", question: "", expect: "answer", expected_doc: "d", expected_section: "s", key_fact: null });
+  const r = (id: string, refused: boolean): Rec => ({ id, retrieved: [], refused, answer: "", latencyMs: 0, estInputTokens: 0, estOutputTokens: 0, judge: null });
+  const qs = [q("a"), q("b"), q("c")];
+  const A = new Map([r("a", false), r("b", false)].map((x) => [x.id, x]));
+  const B = new Map([r("a", true), r("b", false), r("c", false)].map((x) => [x.id, x])); // c missing from A
+  const out = paired(A, B, qs, (x) => !x.refused);
+  assert.deepEqual({ n: out.n, both: out.both, onlyA: out.onlyA, onlyB: out.onlyB }, { n: 2, both: 1, onlyA: 1, onlyB: 0 });
+});
+
+test("signTest matches exact two-sided values", () => {
+  assert.equal(signTest(0, 0), 1);
+  assert.equal(signTest(0, 3), 0.25);
+  assert.equal(signTest(0, 2), 0.5);
+  assert.ok(Math.abs(signTest(1, 9) - 0.021484375) < 1e-9);
 });

@@ -106,3 +106,34 @@ export function metrics(recs: Rec[], qs: Question[], model?: string, pricing?: P
     estCostUsd: cost(recs, model, pricing),
   };
 }
+
+// Same question in two configs. Questions missing from either cache (an interrupted run) are skipped,
+// as are questions the check cannot judge (null).
+export function paired(
+  a: Map<string, Rec>,
+  b: Map<string, Rec>,
+  qs: Question[],
+  f: (r: Rec, q: Question) => boolean | null,
+) {
+  let both = 0, onlyA = 0, onlyB = 0, n = 0;
+  for (const q of qs) {
+    const ra = a.get(q.id), rb = b.get(q.id);
+    if (!ra || !rb) continue;
+    const x = f(ra, q), y = f(rb, q);
+    if (x === null || y === null) continue;
+    n++;
+    if (x && y) both++;
+    else if (x) onlyA++;
+    else if (y) onlyB++;
+  }
+  return { n, both, onlyA, onlyB, p: signTest(onlyA, onlyB) };
+}
+
+// Two-sided exact sign test on the questions where the configs differ. 1 when none differ.
+export function signTest(onlyA: number, onlyB: number): number {
+  const d = onlyA + onlyB;
+  if (d === 0) return 1;
+  let tail = 0;
+  for (let k = 0, c = 1; k <= Math.min(onlyA, onlyB); k++, c = (c * (d - k + 1)) / k) tail += c * 0.5 ** d;
+  return Math.min(1, 2 * tail);
+}
