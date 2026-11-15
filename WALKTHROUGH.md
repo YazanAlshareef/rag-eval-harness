@@ -1,26 +1,27 @@
 # Walkthrough: every file in plain English
 
-The flow: **run** asks the app every question and saves the raw answers to `cache/`. **report** (replay) reads `cache/`, scores it with `score.ts`, and writes the report. Splitting these means you can re-score for free, without a key.
+Two steps. `run` asks the app every question and saves the raw answers in `cache/`. `report` (the `replay` script) reads `cache/`, scores it with `score.ts` and writes the report. Because they are separate, I can re-score as often as I like without a key.
 
 ## Code
 
-- `src/adapter.ts`: the only file that talks to the app or to Gemini. `LLM_PROVIDER` picks `fixture` (offline) or `gemini`. `openPipeline` loads the app's own code (embedder, vector store, answer function) and returns a function `question + topK -> retrieved passages, answer, refused?, estimated tokens`. `openJudge` is a Gemini call that grades an answer as correct or not; in fixture mode it returns nothing. Interview point: why one adapter? So switching or removing a provider touches one file.
-- `src/run.ts`: loops configs x questions, times each one, calls the judge on answered questions, and writes `cache/<provider>/<config>.json` after every question. It retries 429/5xx errors, resumes from the saved file when settings match (`--fresh` starts over), and records the app's git commit and the run time.
-- `src/score.ts`: pure functions, no I/O. `hit` (retrieval), `citationOk`, `rubric` (numbers in the key fact must appear in the answer), `cost`, `wilson` (confidence interval), and `metrics` which combines them. This is the file to explain best; it has tests.
-- `src/report.ts`: reads `cache/` and `configs.json`, calls `metrics`, writes `results.json`, `chart.png` and `REPORT.md`. The "what the numbers say" lines are a paired per-question comparison (how many questions only one config got right, plus a sign test) and say "cannot separate them" when the sample is too small. If a provider has no cache, it writes "not run with live key".
-- `src/chart.ts`: draws grouped bars as SVG text and converts it to PNG with `sharp`.
-- `tests/score.test.ts`: 6 tests: retrieval hit, citation (wrong source, invented marker), rubric (missing number, no number), metrics (refusal rate, hit rate, cost), Wilson interval, and a check that the saved topk4 fixture output scores to the app's own numbers (27 answered, 22 source in top-4, 20 cited, 7 refused).
+- `src/adapter.ts` is the only file that talks to the app or to Gemini. `LLM_PROVIDER` picks `fixture` (offline) or `gemini`. `openPipeline` loads the app's own embedder, vector store and answer function, and returns a function from a question and a top-k to the retrieved passages, the answer, whether it refused, and estimated tokens. `openJudge` calls Gemini to grade an answer as correct or not, and returns nothing in fixture mode. I keep everything provider-specific here so that swapping or dropping a provider touches one file.
+- `src/run.ts` loops over configs and questions, times each call, runs the judge on answered questions and rewrites `cache/<provider>/<config>.json` after every question. It retries 429 and 5xx errors. It resumes from the saved file when the settings match (`--fresh` starts over), and it records the app's git commit and the run time.
+- `src/score.ts` has pure functions with no I/O: `hit` (retrieval), `citationOk`, `rubric` (numbers in the key fact must appear in the answer), `cost`, `wilson` (confidence interval) and `metrics`, which combines them. It is the file I most need to be able to explain, and it has tests.
+- `src/report.ts` reads `cache/` and `configs.json`, calls `metrics`, and writes `results.json`, the chart PNGs and `REPORT.md`. The "what the numbers say" lines compare the two configs question by question: how many only one config got right, plus a sign test. It says "cannot separate them" when the sample is too small. If a provider has no cache it writes "not run with live key".
+- `src/chart.ts` draws grouped bars as SVG text and turns it into a PNG with `sharp`.
+- `tests/score.test.ts` has 6 tests. They cover retrieval hit, citation (wrong source, invented marker), rubric (missing number, no number), metrics (refusal rate, hit rate, cost), the Wilson interval, and one check that the saved top-k 4 fixture output scores to the app's own numbers (27 answered, 22 with the source in the top 4, 20 cited, 7 refused).
 
 ## Data and config
 
-- `data/questions.jsonl`: copy of the app's 40 questions: id, type, question, should it answer or refuse, expected document and section, key fact.
-- `data/spot_check.json`: 10 answers read by hand, with a verdict and note. Written by the AI coding assistant on fixture output; redo on live output.
-- `configs.json`: the two configs per provider (top-k, model) and the price table with its source.
-- `cache/fixture/topk2.json`, `cache/fixture/topk4.json`: saved raw outputs of the fixture run. **Fixture data, not Gemini.** `cache/gemini/` does not exist yet.
-- `results.json`, `chart.png`, `REPORT.md`: generated outputs. Do not edit by hand; run `npm run replay`.
+- `data/questions.jsonl` is a copy of the app's 40 questions. Each has an id, a type, the question, whether to answer or refuse, the expected document and section, and a key fact.
+- `data/spot_check.json` holds 10 answers read by hand, each with a verdict and a note. The AI coding assistant wrote them on fixture output. I need to redo them, and again on live output.
+- `configs.json` has the two configs per provider (top-k and model) and the price table with its source.
+- `cache/fixture/topk2.json` and `cache/fixture/topk4.json` are the saved raw outputs of the fixture run. This is fixture data, not Gemini. `cache/gemini/` does not exist yet.
+- `results.json`, `chart.png` and `REPORT.md` are generated. I do not edit them by hand. `npm run replay` rewrites them.
 
 ## Project files
 
-- `package.json`, `package-lock.json`: scripts (`replay`, `run`, `eval`, `test`) and two dependencies: `@google/genai` (Gemini) and `sharp` (SVG to PNG).
-- `.env.example`: variable names. The real key goes in `.env.local`, which git ignores.
-- `.gitignore`, `LICENSE` (MIT), `README.md`.
+- `package.json` and `package-lock.json` define the scripts (`replay`, `run`, `eval`, `test`) and two dependencies: `@google/genai` for Gemini and `sharp` for SVG to PNG.
+- `.github/workflows/ci.yml` runs `npm ci`, `npm test` and `npm run replay` on GitHub, then checks that `results.json` and `REPORT.md` did not change. It uses no secrets and never calls Gemini.
+- `.env.example` lists the variable names. The real key goes in `.env.local`, which git ignores.
+- `.gitignore`, `LICENSE` (MIT) and `README.md` round it out.
