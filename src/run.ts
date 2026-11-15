@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { appDir, openJudge, openPipeline, providerName } from "./adapter.ts";
+import { withRetry } from "./retry.ts";
 import type { Question, Rec } from "./score.ts";
 
 const name = providerName();
@@ -20,19 +21,6 @@ try {
   commit = execFileSync("git", ["-C", appDir(), "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 } catch {
   /* app is not a git checkout */
-}
-
-// Retry on rate limits (429) and server errors (5xx); anything else is a real bug, so it throws.
-async function withRetry<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
-  for (let i = 1; ; i++) {
-    try {
-      return await fn();
-    } catch (e) {
-      const status = (e as { status?: number }).status;
-      if (i >= tries || (status !== 429 && (status ?? 0) < 500)) throw e;
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** i));
-    }
-  }
 }
 
 fs.mkdirSync(path.join("cache", name), { recursive: true });
