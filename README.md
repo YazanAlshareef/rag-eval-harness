@@ -71,10 +71,6 @@ Google's docs (read through Context7) say the two 2.5 models have no shutdown da
 3. Run `npm run eval`. Live outputs go to `cache/gemini/`, and the report adds a live section and `chart-gemini.png`.
 4. Read 10 judged answers by hand and record them in `data/spot_check.json`.
 
-## How an AI coding assistant helped
-
-An AI coding assistant wrote the first version of every file from a written brief, looked up the current Gemini SDK and price pages, and ran the tests. I have to read, run and explain each file, and `WALKTHROUGH.md` is my map. The assistant also wrote the 10 spot-check verdicts in the committed report. They are marked that way, and I still need to redo them myself.
-
 ## What broke
 
 - A shell command that wrote several files at once died on an unbalanced quote and left only some of them. I rewrote the files one at a time.
