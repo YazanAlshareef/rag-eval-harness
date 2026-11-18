@@ -34,6 +34,12 @@ flowchart LR
 
 `run.ts` is the only step that talks to a model. `report.ts` works from the cache alone, so re-scoring is free.
 
+## Diagrams
+
+- [Components](docs/diagrams/components.md): files, data flow, and the outside app and Gemini
+- [Live run sequence](docs/diagrams/live-run.md): `npm run run`, per config and per question
+- [Replay sequence](docs/diagrams/replay.md): `npm run replay`, cache to report and chart
+
 ## What it measures
 
 Each configuration answers all 40 questions: 30 that the handbook can answer and 10 that it cannot, where the right reply is a refusal.
