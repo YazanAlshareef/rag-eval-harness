@@ -46,9 +46,13 @@ for (const c of cfg.configs as { name: string; topK: number; chatModel?: string 
   }
   const run = await openPipeline(name, c.chatModel);
   for (const q of todo) {
-    const t0 = performance.now();
-    const o = await withRetry(() => run(q.question, c.topK));
-    const latencyMs = Math.round(performance.now() - t0);
+    let latencyMs = 0; // timed per attempt so retry backoff sleeps are not counted
+    const o = await withRetry(async () => {
+      const t0 = performance.now();
+      const r = await run(q.question, c.topK);
+      latencyMs = Math.round(performance.now() - t0);
+      return r;
+    });
     let verdict = null;
     if (q.expect === "answer" && !o.refused) verdict = await withRetry(() => judge(q.question, q.key_fact ?? "", o.answer));
     if (q.expect === "answer" && o.refused && name === "gemini") verdict = { correct: false, reason: "app refused an answerable question" };
