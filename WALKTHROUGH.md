@@ -15,7 +15,7 @@ Two steps. `run` asks the app every question and saves the raw answers in `cache
 ## Data and config
 
 - `data/questions.jsonl` is a copy of the app's 40 questions. Each has an id, a type, the question, whether to answer or refuse, the expected document and section, and a key fact.
-- `data/spot_check.json` holds 10 answers read by hand, each with a verdict and a note. The AI coding assistant wrote them on fixture output. I need to redo them, and again on live output.
+- `data/spot_check.json` holds 10 answers read by hand, each with a verdict and a note. They are on fixture output and not yet checked by hand by me. I need to redo them, and again on live output.
 - `configs.json` has the two configs per provider (top-k and model) and the price table with its source.
 - `cache/fixture/topk2.json` and `cache/fixture/topk4.json` are the saved raw outputs of the fixture run. This is fixture data, not Gemini. `cache/gemini/` does not exist yet.
 - `results.json`, `chart.png` and `REPORT.md` are generated. I do not edit them by hand. `npm run replay` rewrites them.

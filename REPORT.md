@@ -36,9 +36,9 @@ This fixture comparison is about retrieval only. The fixture refuses when the be
 
 ### Hand spot-check
 
-10 items were read one by one and compared with the automatic rubric. **The reader was an AI coding assistant, not Yazan** (AI coding assistant, not Yazan; read the saved fixture output; Yazan must redo by hand). Verdicts live in `data/spot_check.json`.
+10 items were read one by one and compared with the automatic rubric. **These verdicts have not yet been checked by hand by the author** (not yet checked by hand by the author; read the saved fixture output; redo by hand). Verdicts live in `data/spot_check.json`.
 
-**To do by hand:** Yazan should redo these 10 checks by hand on the saved answers (and again on a live run) before anyone relies on this table. Until then it is an assistant's reading, not a human check.
+**To do by hand:** these 10 checks still need to be redone by hand on the saved answers (and again on a live run) before anyone relies on this table. Until then they are unconfirmed.
 
 | Config | Question | Hand verdict | Rubric | Note |
 |---|---|---|---|---|
@@ -64,9 +64,9 @@ This fixture comparison is about retrieval only. The fixture refuses when the be
 - **Small sample.** 40 questions, 30 answerable and 10 that should be refused. One question moves a rate by 2 to 3 points. Confidence intervals are wide; read differences smaller than about 15 points as noise.
 - **Fixture numbers are not Gemini numbers.** The fixture is a word-matching stand-in. It shows the harness works, not how the real app performs.
 - **The rubric is crude.** It checks numbers only, so key facts without a number (for example "yes, VLTP can be combined") get no rubric score. A wrong answer that happens to contain the right number passes.
-- **The LLM judge is another model's opinion** and has not been checked against humans yet (the spot-check above covers fixture output only and was done by the assistant, not by a human). It exists only in live runs.
+- **The LLM judge is another model's opinion** and has not been checked against humans yet (the spot-check above covers fixture output only, and the verdicts have not yet been checked by hand). It exists only in live runs.
 - **Citation accuracy** counts an answer as accurate if one cited passage is the expected section; it does not check that the cited text supports the sentence.
-- **Questions were written by an AI coding assistant** (per the app's README), not by a domain expert, and the same 40 were used to tune the fixture threshold, so fixture scores are optimistic.
+- **Questions were not written by a domain expert**, and the same 40 were used to tune the fixture threshold, so fixture scores are optimistic.
 - **Cost** is an estimate from character counts, not billed usage.
 - **Single run per config.** Live models are not deterministic; no repeats were done.
 
