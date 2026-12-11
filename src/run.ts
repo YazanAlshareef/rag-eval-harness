@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { appDir, openJudge, openPipeline, providerName } from "./adapter.ts";
+import { keepOnResume, questionHashes } from "./resume.ts";
 import { withRetry } from "./retry.ts";
 import type { Question, Rec } from "./score.ts";
 
@@ -27,7 +28,7 @@ fs.mkdirSync(path.join("cache", name), { recursive: true });
 for (const c of cfg.configs as { name: string; topK: number; chatModel?: string }[]) {
   const file = path.join("cache", name, `${c.name}.json`);
   const save = (records: Rec[]) => {
-    const meta = { provider: name, config: c, ranAt: new Date().toISOString(), appCommit: commit, questionsFile: "data/questions.jsonl" };
+    const meta = { provider: name, config: c, ranAt: new Date().toISOString(), appCommit: commit, questionsFile: "data/questions.jsonl", questionHashes: questionHashes(qs) };
     fs.writeFileSync(file + ".tmp", JSON.stringify({ meta, records }, null, 1) + "\n");
     fs.renameSync(file + ".tmp", file); // never leave a half-written cache file
   };
@@ -36,7 +37,12 @@ for (const c of cfg.configs as { name: string; topK: number; chatModel?: string 
   if (!fresh && fs.existsSync(file)) {
     const old = JSON.parse(fs.readFileSync(file, "utf8"));
     // only resume when the settings are identical, otherwise the old answers belong to another config
-    if (JSON.stringify(old.meta.config) === JSON.stringify(c) && old.meta.appCommit === commit) records = old.records;
+    if (JSON.stringify(old.meta.config) === JSON.stringify(c) && old.meta.appCommit === commit) {
+      // drop answers to questions that were edited or removed since they were saved
+      records = keepOnResume(old.records, old.meta.questionHashes, qs);
+      if (records.length < old.records.length)
+        console.log(`${name}/${c.name}: ${old.records.length - records.length} saved answers dropped (question edited, removed, or no question hashes saved)`);
+    }
   }
   const done = new Set(records.map((r) => r.id));
   const todo = qs.filter((q) => !done.has(q.id));
