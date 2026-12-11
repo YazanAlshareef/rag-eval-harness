@@ -42,7 +42,7 @@ export async function openPipeline(name: ProviderName, chatModel?: string) {
   if (name === "gemini") {
     if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set (put it in .env.local)");
   }
-  const [{ REFUSAL, minScore }, { getProvider }, { openStore, search, getMeta }] = await Promise.all([
+  const [{ REFUSAL, minScore }, { getProvider }, { openStore, search }] = await Promise.all([
     load("config.ts"),
     load("llm.ts"),
     load("store.ts"),
@@ -58,8 +58,9 @@ export async function openPipeline(name: ProviderName, chatModel?: string) {
     if (saved === undefined) delete process.env.GEMINI_CHAT_MODEL;
     else process.env.GEMINI_CHAT_MODEL = saved;
   }
-  const db = openStore(path.join(dir, "data", `index.${name}.db`));
-  if (getMeta(db, "provider") !== name) throw new Error(`index was built with "${getMeta(db, "provider")}", not "${name}"`);
+  // the app keeps one JSON index per provider (lib/store.ts); openStore throws if it is missing
+  const db = openStore(path.join(dir, "data", `index.${name}.json`)) as { provider: string };
+  if (db.provider !== name) throw new Error(`index was built with "${db.provider}", not "${name}"`);
   const threshold: number = minScore(name);
 
   // Same steps as ask() in the app's lib/rag.ts, with top-k as a parameter.
