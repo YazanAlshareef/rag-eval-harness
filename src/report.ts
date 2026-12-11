@@ -25,7 +25,11 @@ out();
 
 for (const provider of ["fixture", "gemini"] as const) {
   const dir = path.join("cache", provider);
-  const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort() : [];
+  // only the configs listed in configs.json, in that order; other files in cache/ (old or renamed configs) are ignored
+  const names = (cfgs[provider].configs as { name: string }[]).map((c) => `${c.name}.json`);
+  const files = names.filter((f) => fs.existsSync(path.join(dir, f)));
+  const stray = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json") && !names.includes(f)) : [];
+  if (stray.length) console.warn(`ignored ${stray.join(", ")} in ${dir}: not listed in configs.json`);
   const label = cfgs[provider].label as string;
   if (!files.length) {
     results[provider] = { status: "not run with live key" };
