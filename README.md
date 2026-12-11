@@ -66,7 +66,7 @@ Google's docs (read through Context7) say the two 2.5 models have no shutdown da
 
 ## Live run with Gemini
 
-1. In the app, put `GEMINI_API_KEY` in its `.env.local` and run `npm run ingest` to build `data/index.gemini.db`.
+1. In the app, put `GEMINI_API_KEY` in its `.env.local` and run `npm run ingest` to build `data/index.gemini.json`.
 2. Here, copy `.env.example` to `.env.local` and set `LLM_PROVIDER=gemini` and `GEMINI_API_KEY`. The key stays in that git-ignored file.
 3. Run `npm run eval`. Live outputs go to `cache/gemini/`, and the report adds a live section and `chart-gemini.png`.
 4. Read 10 judged answers by hand and record them in `data/spot_check.json`.
