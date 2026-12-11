@@ -30,6 +30,8 @@ for (const provider of ["fixture", "gemini"] as const) {
   const files = names.filter((f) => fs.existsSync(path.join(dir, f)));
   const stray = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith(".json") && !names.includes(f)) : [];
   if (stray.length) console.warn(`ignored ${stray.join(", ")} in ${dir}: not listed in configs.json`);
+  const missing = names.filter((f) => !files.includes(f));
+  if (files.length && missing.length) console.warn(`no saved run for ${missing.join(", ")} in ${dir}: the report leaves those configs out`);
   const label = cfgs[provider].label as string;
   if (!files.length) {
     results[provider] = { status: "not run with live key" };
