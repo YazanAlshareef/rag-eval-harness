@@ -95,10 +95,9 @@ export function metrics(recs: Rec[], qs: Question[], model?: string, pricing?: P
     questions: pairs.length,
     retrievalHit: rate(ans.filter((x) => hit(x.r, x.q)).length, ans.length),
     rubricPass: rate(rub.filter(Boolean).length, rub.length),
-    judgeCorrect:
-      judged.length === ans.length && ans.length > 0
-        ? rate(ans.filter((x) => x.r.judge!.correct && !x.r.refused).length, ans.length)
-        : null,
+    // Over the judged questions only; an unparseable verdict (judge null) is left out, not counted
+    // as a pass. The report shows how many were left out (ans.length - den).
+    judgeCorrect: judged.length > 0 ? rate(judged.filter((x) => x.r.judge!.correct && !x.r.refused).length, judged.length) : null,
     citationAccuracy: rate(ans.filter((x) => citationOk(x.r, x.q)).length, ans.filter((x) => !x.r.refused).length),
     refusalAccuracy: rate(ref.filter((x) => x.r.refused).length, ref.length),
     falseRefusal: rate(ans.filter((x) => x.r.refused).length, ans.length),

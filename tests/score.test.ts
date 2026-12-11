@@ -73,3 +73,13 @@ test("signTest matches exact two-sided values", () => {
   assert.equal(signTest(0, 2), 0.5);
   assert.ok(Math.abs(signTest(1, 9) - 0.021484375) < 1e-9);
 });
+
+test("judge rate covers judged questions; one unparseable verdict does not hide the row", () => {
+  const qs = [q({ id: "a" }), q({ id: "b" }), q({ id: "c" })];
+  const ok = { correct: true, reason: "" };
+  const recs = [rec({ id: "a", judge: ok }), rec({ id: "b", judge: { correct: false, reason: "" } }), rec({ id: "c", judge: null })];
+  const m = metrics(recs, qs);
+  assert.deepEqual([m.judgeCorrect!.num, m.judgeCorrect!.den], [1, 2]);
+  assert.equal(m.retrievalHit.den - m.judgeCorrect!.den, 1);
+  assert.equal(metrics(recs.map((r) => ({ ...r, judge: null })), qs).judgeCorrect, null); // fixture: never judged
+});
