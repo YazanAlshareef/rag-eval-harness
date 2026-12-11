@@ -61,7 +61,11 @@ for (const provider of ["fixture", "gemini"] as const) {
   out(`|${head.map(() => "---").join("|")}|`);
   table("Retrieval hit rate (expected section in top-k, answerable only)", (m) => pct(m.retrievalHit));
   table("Answer correct, rubric (numbers in key fact appear; only questions whose key fact has a number)", (m) => pct(m.rubricPass));
-  table("Answer correct, LLM judge", (m) => (m.judgeCorrect ? pct(m.judgeCorrect) : provider === "fixture" ? "not run (no model in fixture mode)" : "not run"));
+  const notJudged = (m: (typeof rows)[number]["m"]) => {
+    const gap = m.retrievalHit.den - (m.judgeCorrect?.den ?? 0); // retrievalHit.den = saved answerable questions
+    return gap > 0 ? `; ${gap} not judged (unparseable verdict or missing)` : "";
+  };
+  table("Answer correct, LLM judge", (m) => (m.judgeCorrect ? pct(m.judgeCorrect) + notJudged(m) : provider === "fixture" ? "not run (no model in fixture mode)" : "not run"));
   table("Citation accuracy (among answered answerable)", (m) => pct(m.citationAccuracy));
   table("Refusal accuracy (unanswerable should be refused)", (m) => pct(m.refusalAccuracy));
   table("False refusals (answerable but refused)", (m) => pct(m.falseRefusal));
