@@ -42,3 +42,17 @@ Diagrams live on the docs/diagrams branch, in docs/diagrams/ (components.md, liv
 ### Status
 
 All branches are local and await the owner's approval. Nothing is pushed or merged.
+
+## 2026-12-12, status update
+
+The three cycle 1 fixes above (rubric decimals, latency per attempt, refusal tokens) are on main.
+
+| Backlog item | Status |
+|---|---|
+| 1. One bad judge verdict hid the judge row | Done in #3: the rate counts judged questions and says how many were not judged |
+| 2. Network errors without a status not retried | Done in #7: ECONNRESET and similar codes on the cause chain, and timeouts, are retried |
+| 3. Resume ignored edits to the question set | Done in #6: only answers whose question hash is unchanged are reused |
+| 4. report.ts read every file in cache/ | Done in #4: only configs in configs.json, with a warning for stray or missing files |
+| 5. Wording about how the project was built | Open: waits for the owner's replacement text |
+
+Also fixed since cycle 1: the live run opened the app's old SQLite index after the app moved to a JSON index (#5).
