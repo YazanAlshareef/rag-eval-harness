@@ -101,5 +101,6 @@ test("misses lists wrong answers in question order and skips unsaved questions",
     rec({ id: "f", answer: "Yes [2]." }), // no number in key fact: rubric null, not a miss
   ];
   assert.deepEqual(misses(recs, qs), ["b", "d", "e"]);
+  assert.deepEqual(misses(recs.filter((r) => r.id !== "d"), qs), ["b", "e"]); // d not saved: skipped
   assert.deepEqual(misses([], qs), []);
 });
