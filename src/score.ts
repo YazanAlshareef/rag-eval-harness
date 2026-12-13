@@ -70,6 +70,19 @@ export function rubric(r: Rec, q: Question): boolean | null {
   return !r.refused && nums.every((n) => new RegExp(`(?<![\\d.])${n}(?!\\d|\\.\\d)`).test(a));
 }
 
+// Question ids (in question order) that a run got wrong: refused an answerable question,
+// failed the rubric, or answered an unanswerable one. Questions with no saved record are skipped.
+export function misses(recs: Rec[], qs: Question[]): string[] {
+  const byId = new Map(recs.map((r) => [r.id, r]));
+  return qs
+    .filter((q) => {
+      const r = byId.get(q.id);
+      if (!r) return false; // not run yet (interrupted run)
+      return q.expect === "answer" ? r.refused || rubric(r, q) === false : !r.refused;
+    })
+    .map((q) => q.id);
+}
+
 export type Pricing = Record<string, { input: number; output: number }>;
 
 export function cost(recs: Rec[], model: string | undefined, pricing: Pricing | undefined): number | null {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { citationOk, hit, metrics, paired, rubric, signTest, wilson, type Question, type Rec } from "../src/score.ts";
+import { citationOk, hit, metrics, misses, paired, rubric, signTest, wilson, type Question, type Rec } from "../src/score.ts";
 
 const q = (o: Partial<Question> = {}): Question => ({
   id: "q", type: "answerable", question: "?", expect: "answer",
@@ -82,4 +82,25 @@ test("judge rate covers judged questions; one unparseable verdict does not hide 
   assert.deepEqual([m.judgeCorrect!.num, m.judgeCorrect!.den], [1, 2]);
   assert.equal(m.retrievalHit.den - m.judgeCorrect!.den, 1);
   assert.equal(metrics(recs.map((r) => ({ ...r, judge: null })), qs).judgeCorrect, null); // fixture: never judged
+});
+test("misses lists wrong answers in question order and skips unsaved questions", () => {
+  const qs = [
+    q({ id: "a" }),
+    q({ id: "b" }),
+    q({ id: "c", expect: "refuse", type: "unanswerable" }),
+    q({ id: "d", expect: "refuse", type: "unanswerable" }),
+    q({ id: "e" }),
+    q({ id: "f", key_fact: "yes, it can" }),
+  ];
+  const recs = [
+    rec({ id: "e", answer: "You get 10 weeks [2]." }), // rubric fails
+    rec({ id: "a" }), // correct
+    rec({ id: "b", refused: true }), // refused an answerable question
+    rec({ id: "c", refused: true }), // correct refusal
+    rec({ id: "d" }), // answered an unanswerable question
+    rec({ id: "f", answer: "Yes [2]." }), // no number in key fact: rubric null, not a miss
+  ];
+  assert.deepEqual(misses(recs, qs), ["b", "d", "e"]);
+  assert.deepEqual(misses(recs.filter((r) => r.id !== "d"), qs), ["b", "e"]); // d not saved: skipped
+  assert.deepEqual(misses([], qs), []);
 });

@@ -3,7 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { chartPng } from "./chart.ts";
-import { citationOk, hit, metrics, paired, rubric, type Question, type Rec } from "./score.ts";
+import { citationOk, hit, metrics, misses, paired, rubric, type Question, type Rec } from "./score.ts";
 
 type Cached = { meta: { provider: string; config: { name: string; topK: number; chatModel?: string }; ranAt: string; appCommit: string }; records: Rec[] };
 type Spot = { provider: string; config: string; id: string; verdict: "correct" | "incorrect"; note: string; by: string };
@@ -110,13 +110,8 @@ for (const provider of ["fixture", "gemini"] as const) {
   out("### Misses (traceable per question)");
   out();
   for (const { c } of rows) {
-    const byId = new Map(c.records.map((r) => [r.id, r]));
-    const miss = qs.filter((q) => {
-      const r = byId.get(q.id);
-      if (!r) return false; // not run yet (interrupted run)
-      return q.expect === "answer" ? r.refused || rubric(r, q) === false : !r.refused;
-    });
-    out(`- **${c.meta.config.name}**: ${miss.length ? miss.map((q) => q.id).join(", ") : "none"}  (refused an answerable question, failed the rubric, or answered an unanswerable one)`);
+    const miss = misses(c.records, qs);
+    out(`- **${c.meta.config.name}**: ${miss.length ? miss.join(", ") : "none"}  (refused an answerable question, failed the rubric, or answered an unanswerable one)`);
   }
   out();
 
