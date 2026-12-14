@@ -10,7 +10,7 @@ Two steps. `run` asks the app every question and saves the raw answers in `cache
 - `src/report.ts` reads `cache/` and `configs.json`, calls `metrics`, and writes `results.json`, the chart PNGs and `REPORT.md`. The "what the numbers say" lines compare the two configs question by question: how many only one config got right, plus a sign test. It says "cannot separate them" when the sample is too small. If a provider has no cache it writes "not run with live key".
 - `src/retry.ts` holds `withRetry`: retry on 429 and 5xx with a growing wait, throw at once on other errors.
 - `src/chart.ts` draws grouped bars as SVG text and turns it into a PNG with `sharp`.
-- `tests/score.test.ts` and `tests/retry.test.ts` have 11 tests. They cover retrieval hit, citation (wrong source, invented marker), rubric (missing number, no number), metrics (refusal rate, hit rate, cost), the Wilson interval, the paired comparison (including a cache with missing questions), the sign test, the retry rules, and one check that the saved top-k 4 fixture output scores to the app's own numbers (27 answered, 22 with the source in the top 4, 20 cited, 7 refused).
+- `tests/score.test.ts`, `tests/retry.test.ts` and `tests/resume.test.ts` have 20 tests. They cover retrieval hit, citation (wrong source, invented marker), rubric (missing number, no number), metrics (refusal rate, hit rate, cost), the Wilson interval, the paired comparison (including a cache with missing questions), the sign test, the judge rate, the misses list, the retry rules, which cached answers a resumed run keeps, and one check that the saved top-k 4 fixture output scores to the app's own numbers (27 answered, 22 with the source in the top 4, 20 cited, 7 refused).
 
 ## Data and config
 
@@ -22,7 +22,8 @@ Two steps. `run` asks the app every question and saves the raw answers in `cache
 
 ## Project files
 
-- `package.json` and `package-lock.json` define the scripts (`replay`, `run`, `eval`, `test`) and two dependencies: `@google/genai` for Gemini and `sharp` for SVG to PNG.
-- `.github/workflows/ci.yml` runs `npm ci`, `npm test` and `npm run replay` on GitHub, then checks that `results.json` and `REPORT.md` did not change. It uses no secrets and never calls Gemini.
+- `package.json` and `package-lock.json` define the scripts (`replay`, `run`, `eval`, `test`, `typecheck`) and two dependencies: `@google/genai` for Gemini and `sharp` for SVG to PNG.
+- `.github/workflows/ci.yml` runs `npm ci`, `npm run typecheck`, `npm test` and `npm run replay` on GitHub, then checks that `results.json` and `REPORT.md` did not change. It uses no secrets and never calls Gemini.
+- `tsconfig.json` is only for `npm run typecheck` (strict, no output files); `tsx` still runs the code.
 - `.env.example` lists the variable names. The real key goes in `.env.local`, which git ignores.
 - `.gitignore`, `LICENSE` (MIT) and `README.md` round it out.

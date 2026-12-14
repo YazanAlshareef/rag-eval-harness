@@ -15,7 +15,8 @@ The chart is `chart.png`, drawn by `npm run replay` from the saved fixture outpu
 ```bash
 git clone https://github.com/YazanAlshareef/rag-eval-harness && cd rag-eval-harness
 npm install
-npm test           # 11 tests: scoring code and retry logic
+npm test           # 20 tests: scoring, retry and resume logic
+npm run typecheck  # tsc in strict mode (tsx runs the code without type checks)
 npm run replay     # re-scores the saved outputs, rewrites results.json, chart.png, REPORT.md
 ```
 
@@ -85,7 +86,7 @@ Google's docs (read through Context7) say the two 2.5 models have no shutdown da
 - `src/adapter.ts` repeats the app's `ask()` logic, so it needs updating when the app changes.
 - I used the app's questions to tune the fixture threshold, so fixture scores are optimistic.
 - Nothing here ran against a live Gemini model, the judge call included. `run.ts` retries 429 and 5xx errors and saves after every question (a re-run resumes, `--fresh` starts over), but the retry path has never met a real rate limit.
-- CI runs `npm test` and the offline replay and checks that `results.json` and `REPORT.md` match the cache. It never touches Gemini.
+- CI runs `npm run typecheck`, `npm test` and the offline replay and checks that `results.json` and `REPORT.md` match the cache. It never touches Gemini.
 
 ## License
 
