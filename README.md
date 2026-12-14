@@ -10,6 +10,14 @@ I wanted to know whether a change to the app made answers better or only felt be
 
 The chart is `chart.png`, drawn by `npm run replay` from the saved fixture outputs. The full table, per-question misses and caveats are in [REPORT.md](REPORT.md).
 
+## At a glance
+
+![How rag-eval-harness fits together (animated)](docs/assets/hero.svg)
+
+![Fixture results. Same data as `chart.png`, with counts and the sign-test note.](docs/assets/results.svg)
+
+*Fixture results. Same data as `chart.png`, with counts and the sign-test note. FIXTURE numbers, not Gemini. Both images are SVG; PNG copies are in `docs/assets/`.*
+
 ## Quick start
 
 ```bash
