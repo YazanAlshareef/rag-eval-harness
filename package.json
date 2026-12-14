@@ -7,7 +7,8 @@
     "replay": "tsx src/report.ts",
     "run": "tsx --env-file-if-exists=.env.local src/run.ts",
     "eval": "npm run run && npm run replay",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
     "@google/genai": "^3.0.0",
@@ -15,7 +16,8 @@
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "tsx": "^4.20.0"
+    "tsx": "^4.20.0",
+    "typescript": "~5.9"
   },
   "engines": { "node": ">=22.13" }
 }
