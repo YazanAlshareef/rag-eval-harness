@@ -9,12 +9,13 @@ import { execFileSync } from "node:child_process";
 import { appDir, openJudge, openPipeline, providerName } from "./adapter.ts";
 import { keepOnResume, questionHashes } from "./resume.ts";
 import { withRetry } from "./retry.ts";
-import type { Question, Rec } from "./score.ts";
+import type { Rec } from "./score.ts";
+import { parseConfigs, parseQuestions } from "./validate.ts";
 
 const name = providerName();
 const fresh = process.argv.includes("--fresh");
-const cfg = JSON.parse(fs.readFileSync("configs.json", "utf8"))[name];
-const qs: Question[] = fs.readFileSync("data/questions.jsonl", "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
+const configs = parseConfigs(JSON.parse(fs.readFileSync("configs.json", "utf8")), name);
+const qs = parseQuestions(fs.readFileSync("data/questions.jsonl", "utf8"));
 const judge = openJudge(name);
 
 let commit = "unknown";
@@ -25,7 +26,7 @@ try {
 }
 
 fs.mkdirSync(path.join("cache", name), { recursive: true });
-for (const c of cfg.configs as { name: string; topK: number; chatModel?: string }[]) {
+for (const c of configs) {
   const file = path.join("cache", name, `${c.name}.json`);
   const save = (records: Rec[]) => {
     const meta = { provider: name, config: c, ranAt: new Date().toISOString(), appCommit: commit, questionsFile: "data/questions.jsonl", questionHashes: questionHashes(qs) };
